@@ -1,7 +1,7 @@
 import os
 os.environ['BLEAK_LOGGING'] = '1' # Enable Bleak logs for debug
 import tkinter as tk
-from tkinter import ttk, messagebox, font
+from tkinter import ttk, messagebox, font, filedialog
 import struct
 import threading
 import asyncio
@@ -567,15 +567,18 @@ class RobotController:
                                      bg=COLORS["bg_card"])
         self.packet_status.pack()
     def setup_telemetry_tab(self):
-        """Telemetry tab: leg selection, live display, export for Origin"""
+        """Telemetry tab: leg selection + live motor data side by side, plot below"""
         telemetry_tab = tk.Frame(self.notebook, bg=COLORS["bg_medium"])
         self.notebook.add(telemetry_tab, text="📊 Telemetry")
-        # Leg selection
-        leg_frame = tk.LabelFrame(telemetry_tab, text=" Leg Selection ",
+        # Top row: Leg selection and Live motor data side by side
+        top_row = tk.Frame(telemetry_tab, bg=COLORS["bg_medium"])
+        top_row.pack(fill=tk.X, padx=10, pady=10)
+        # Leg selection (left column)
+        leg_frame = tk.LabelFrame(top_row, text=" Leg Selection ",
                                   font=self.fonts['heading'], bg=COLORS["bg_card"],
                                   fg=COLORS["primary_light"], relief=tk.FLAT,
-                                  borderwidth=2, padx=20, pady=20)
-        leg_frame.pack(fill=tk.X, padx=10, pady=10)
+                                  borderwidth=2, padx=15, pady=15)
+        leg_frame.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 10))
         leg_grid = tk.Frame(leg_frame, bg=COLORS["bg_card"])
         leg_grid.pack()
         self.leg_vars = {}
@@ -587,42 +590,42 @@ class RobotController:
                                 bg=COLORS["bg_card"], selectcolor=COLORS["bg_light"],
                                 activebackground=COLORS["bg_card"],
                                 command=self.update_telemetry_config)
-            cb.grid(row=0, column=i, padx=15, pady=5, sticky='w')
+            cb.grid(row=0, column=i, padx=10, pady=5, sticky='w')
         # Enable/Disable + Log toggle + Status
         ctrl_row = tk.Frame(leg_frame, bg=COLORS["bg_card"])
         ctrl_row.pack(pady=10)
         ModernButton(ctrl_row, text="Enable Telemetry", bg_color=COLORS["success"],
-                     command=self.enable_telemetry, width=14).pack(side=tk.LEFT, padx=5)
+                     command=self.enable_telemetry, width=12).pack(side=tk.LEFT, padx=3)
         ModernButton(ctrl_row, text="Disable Telemetry", bg_color=COLORS["danger"],
-                     command=self.disable_telemetry, width=14).pack(side=tk.LEFT, padx=5)
+                     command=self.disable_telemetry, width=12).pack(side=tk.LEFT, padx=3)
         ModernButton(ctrl_row, text="Re-subscribe TX", bg_color=COLORS["primary"],
-                     command=self.resubscribe_telemetry, width=12).pack(side=tk.LEFT, padx=5)
+                     command=self.resubscribe_telemetry, width=11).pack(side=tk.LEFT, padx=3)
         self.telemetry_status_label = tk.Label(ctrl_row, text="Status: Idle", font=self.fonts['body'],
                                                fg=COLORS["text_muted"], bg=COLORS["bg_card"])
-        self.telemetry_status_label.pack(side=tk.LEFT, padx=15)
+        self.telemetry_status_label.pack(side=tk.LEFT, padx=8)
         self.log_telemetry_var = tk.BooleanVar(value=False)
         tk.Checkbutton(ctrl_row, text="Log for export", variable=self.log_telemetry_var,
                        font=self.fonts['body'], fg=COLORS["text_primary"],
                        bg=COLORS["bg_card"],
-                       command=lambda: setattr(self, 'telemetry_logging', self.log_telemetry_var.get())).pack(side=tk.LEFT, padx=15)
-        # Live display
-        disp_frame = tk.LabelFrame(telemetry_tab, text=" Live Motor Data ",
+                       command=lambda: setattr(self, 'telemetry_logging', self.log_telemetry_var.get())).pack(side=tk.LEFT, padx=5)
+        # Live display (right column)
+        disp_frame = tk.LabelFrame(top_row, text=" Live Motor Data ",
                                   font=self.fonts['heading'], bg=COLORS["bg_card"],
                                   fg=COLORS["accent"], relief=tk.FLAT,
-                                  borderwidth=2, padx=20, pady=20)
-        disp_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+                                  borderwidth=2, padx=15, pady=15)
+        disp_frame.pack(side=tk.LEFT, fill=tk.Y, padx=5)
         self.telemetry_labels = {}
         for i, name in enumerate(DISPLAY_ORDER):
             row = tk.Frame(disp_frame, bg=COLORS["bg_card"])
-            row.pack(fill=tk.X, pady=2)
-            tk.Label(row, text=f"{name}:", font=self.fonts['mono'], width=5,
+            row.pack(fill=tk.X, pady=1)
+            tk.Label(row, text=f"{name}:", font=self.fonts['mono'], width=4,
                      fg=COLORS["text_secondary"], bg=COLORS["bg_card"]).pack(side=tk.LEFT)
             lbl_target = tk.Label(row, text="Target: 0.0", font=self.fonts['mono'],
-                                 fg=COLORS["primary_light"], bg=COLORS["bg_card"], width=18)
-            lbl_target.pack(side=tk.LEFT, padx=5)
-            lbl_enc = tk.Label(row, text="Encoder: 0", font=self.fonts['mono'],
-                               fg=COLORS["secondary"], bg=COLORS["bg_card"], width=18)
-            lbl_enc.pack(side=tk.LEFT, padx=5)
+                                 fg=COLORS["primary_light"], bg=COLORS["bg_card"], width=12)
+            lbl_target.pack(side=tk.LEFT, padx=3)
+            lbl_enc = tk.Label(row, text="Enc: 0", font=self.fonts['mono'],
+                               fg=COLORS["secondary"], bg=COLORS["bg_card"], width=10)
+            lbl_enc.pack(side=tk.LEFT, padx=3)
             self.telemetry_labels[name] = (lbl_target, lbl_enc)
         # Plot: Target vs Encoder on same graph
         if MATPLOTLIB_AVAILABLE:
@@ -641,9 +644,13 @@ class RobotController:
             motor_combo.pack(side=tk.LEFT, padx=5)
             motor_combo.bind("<<ComboboxSelected>>", lambda e: self.refresh_telemetry_plot())
             ModernButton(plot_ctrl, text="Clear Plot", bg_color=COLORS["text_muted"],
-                         command=self.clear_telemetry_plot, width=10).pack(side=tk.LEFT, padx=10)
+                         command=self.clear_telemetry_plot, width=10).pack(side=tk.LEFT, padx=5)
             ModernButton(plot_ctrl, text="Open Plot Window", bg_color=COLORS["primary"],
-                         command=self.open_plot_window, width=14).pack(side=tk.LEFT, padx=10)
+                         command=self.open_plot_window, width=14).pack(side=tk.LEFT, padx=5)
+            ModernButton(plot_ctrl, text="Export for Origin Pro", bg_color=COLORS["accent"],
+                         command=self.export_for_origin, width=16).pack(side=tk.LEFT, padx=5)
+            ModernButton(plot_ctrl, text="Clear Log", bg_color=COLORS["text_muted"],
+                         command=self.clear_telemetry_log, width=10).pack(side=tk.LEFT, padx=5)
             self.fig = Figure(figsize=(10, 5), dpi=100, facecolor=COLORS["bg_card"])
             self.ax = self.fig.add_subplot(111)
             self.ax.set_facecolor(COLORS["bg_light"])
@@ -662,13 +669,12 @@ class RobotController:
         else:
             tk.Label(telemetry_tab, text="Install matplotlib for plotting: pip install matplotlib",
                      font=self.fonts['body'], fg=COLORS["warning"], bg=COLORS["bg_medium"]).pack(pady=10)
-        # Export
-        export_row = tk.Frame(telemetry_tab, bg=COLORS["bg_medium"])
-        export_row.pack(fill=tk.X, padx=10, pady=10)
-        ModernButton(export_row, text="Export to CSV (Origin)", bg_color=COLORS["accent"],
-                     command=self.export_telemetry_csv).pack(side=tk.LEFT, padx=5)
-        ModernButton(export_row, text="Clear Log", bg_color=COLORS["text_muted"],
-                     command=self.clear_telemetry_log).pack(side=tk.LEFT, padx=5)
+            export_row = tk.Frame(telemetry_tab, bg=COLORS["bg_medium"])
+            export_row.pack(fill=tk.X, padx=10, pady=10)
+            ModernButton(export_row, text="Export for Origin Pro", bg_color=COLORS["accent"],
+                         command=self.export_for_origin).pack(side=tk.LEFT, padx=5)
+            ModernButton(export_row, text="Clear Log", bg_color=COLORS["text_muted"],
+                         command=self.clear_telemetry_log).pack(side=tk.LEFT, padx=5)
 
     def update_telemetry_config(self):
         """Compute leg mask from checkboxes and send to ESP32"""
@@ -781,24 +787,47 @@ class RobotController:
         except Exception as e:
             self.ui_queue.put(("log", ("[%s] Telemetry parse error: %s" % (time.strftime("%H:%M:%S"), str(e)), "error")))
 
-    def export_telemetry_csv(self):
-        """Export telemetry_log to CSV for Origin"""
+    def export_for_origin(self):
+        """Export telemetry_log in Origin Pro–friendly format (tab-delimited, fixed columns)."""
         if not self.telemetry_log:
             messagebox.showinfo("Export", "No telemetry data logged. Enable 'Log for export' and run telemetry.")
             return
         try:
-            filename = f"telemetry_{time.strftime('%Y%m%d_%H%M%S')}.csv"
-            with open(filename, 'w') as f:
-                if self.telemetry_log:
-                    headers = list(self.telemetry_log[0].keys())
-                    f.write(",".join(headers) + "\n")
-                    for row in self.telemetry_log:
-                        f.write(",".join(str(row.get(h, "")) for h in headers) + "\n")
+            filename = filedialog.asksaveasfilename(
+                defaultextension=".txt",
+                filetypes=[
+                    ("Origin Pro (tab-delimited)", "*.txt"),
+                    ("CSV (comma-delimited)", "*.csv"),
+                    ("All files", "*.*")
+                ],
+                initialfile=f"telemetry_{time.strftime('%Y%m%d_%H%M%S')}"
+            )
+            if not filename:
+                return
+            delim = "\t" if filename.lower().endswith(".txt") else ","
+            t0 = self.telemetry_log[0].get("time", 0)
+            headers = ["Time(s)"] + [f"{m}_target" for m in DISPLAY_ORDER] + [f"{m}_encoder" for m in DISPLAY_ORDER]
+            with open(filename, 'w', newline='') as f:
+                f.write("# Robot BLE Telemetry - Origin Pro import\n")
+                f.write("# Columns: " + delim.join(headers) + "\n")
+                f.write(delim.join(headers) + "\n")
+                for row in self.telemetry_log:
+                    t_rel = row.get("time", t0) - t0
+                    vals = [f"{t_rel:.6f}"]
+                    for m in DISPLAY_ORDER:
+                        vals.append(f"{row.get(f'{m}_target', 0):.6f}")
+                    for m in DISPLAY_ORDER:
+                        vals.append(f"{row.get(f'{m}_encoder', 0):.6f}")
+                    f.write(delim.join(vals) + "\n")
             self.log(f"Exported to {filename}", tag="success")
-            messagebox.showinfo("Export", f"Saved to {filename}")
+            messagebox.showinfo("Export", f"Saved to {filename}\n\nIn Origin Pro: File → Import → Single ASCII, or drag-and-drop.")
         except Exception as e:
             self.log(f"Export failed: {e}", tag="error")
             messagebox.showerror("Export Error", str(e))
+
+    def export_telemetry_csv(self):
+        """Legacy: Export telemetry_log to CSV (kept for compatibility)."""
+        self.export_for_origin()
 
     def clear_telemetry_log(self):
         self.telemetry_log.clear()

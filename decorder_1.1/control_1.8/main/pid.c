@@ -91,7 +91,7 @@ void PIDController_Update(PIDController *pid, float setpoint, int measurement, u
 
     /* Lighter smoothing in IDLE when error is large - faster homing */
     if (cpg_run_mode == CPG_MODE_HOMING && fabsf(pid->error) > TOL) {
-        pid->output = 0.9f * pid->output + 0.1f * pid->lastOutput;
+        pid->output = 0.8f * pid->output + 0.2f * pid->lastOutput;
     } else {
         pid->output = 0.2f * pid->output + 0.8f * pid->lastOutput;
     }

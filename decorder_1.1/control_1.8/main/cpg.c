@@ -10,7 +10,7 @@
 
 // Math Constants
 #define TWO_PI (2.0f * 3.1415926535f)
-#define CREEP_OFFST_MODI (1000.0f)
+#define CREEP_OFFST_MODI (2000.0f)
 #define WALK_OFFST_MODI (800.0f)
 #define GALOP_OFFST_MODI (2000.0f)
 
@@ -249,7 +249,7 @@ void motor_set(uint8_t i, float target, bool set) {
     bool is_Left_hip = (i == FLH || i == BLH);
     if (is_Right_hip && pivot_turn_cw) signed_target = signed_target;                /* CW: right legs reverse */
     if (is_Right_hip && !(pivot_turn_cw)) signed_target = -signed_target;
-    if (is_Left_hip && pivot_turn_counter_cw) signed_target = -signed_target;        /* CCW: left legs reverse */
+    //if (is_Left_hip && pivot_turn_counter_cw) signed_target = -signed_target;        /* CCW: left legs reverse */
     
    
 
@@ -258,10 +258,10 @@ void motor_set(uint8_t i, float target, bool set) {
     if (is_knee) {
         int swing_hip = get_swing_hip();
         bool is_creep = (last_cmd == MODE_CREEP || last_cmd == MODE_CREEP_LEFT || last_cmd == MODE_CREEP_RIGHT);
-        bool is_walk_galop = (last_cmd == MODE_WALK || last_cmd == MODE_WALK_LEFT || last_cmd == MODE_WALK_RIGHT ||
-                             last_cmd == MODE_GALOP || last_cmd == MODE_GALOP_LEFT || last_cmd == MODE_GALOP_RIGHT);
+        //bool is_walk_galop = (last_cmd == MODE_WALK || last_cmd == MODE_WALK_LEFT || last_cmd == MODE_WALK_RIGHT ||
+                             //last_cmd == MODE_GALOP || last_cmd == MODE_GALOP_LEFT || last_cmd == MODE_GALOP_RIGHT);
         if (is_creep) clamp_knee_creep(i, &signed_target, swing_hip);
-        else if (is_walk_galop) clamp_knee_walk_galop(i, &signed_target, swing_hip);
+        //else if (is_walk_galop) clamp_knee_walk_galop(i, &signed_target, swing_hip);
     }
 
     /* 3. Leg orientation (upside-down invert) */

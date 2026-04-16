@@ -350,14 +350,14 @@ inline void set_gait_walk(uint8_t func_mode,uint8_t posture) {
      memset((void*)phase_offsets, 0, sizeof(phase_offsets));
     }
 
-    CPG_network_pram.duty_cycle = 0.85f;   // 80% stance for 3-leg support (like creep)
+    CPG_network_pram.duty_cycle = 0.75f;   // 80% stance for 3-leg support (like creep)
     CPG_network_pram.damping = 0.125f;
     CPG_network_pram.diagonal_knee_boost = 1.30f;
-    CPG_network_pram.base_freq = TWO_PI * CPG_creep_frequency;
+    CPG_network_pram.base_freq = TWO_PI * CPG_walk_frequency;
 
     if(posture == BODY_POSTURE_NORMAL){
       CPG_network_pram.hip_amp = 6000.0f;
-      CPG_network_pram.knee_amp = 16500.0f;
+      CPG_network_pram.knee_amp = 16000.0f;
       CPG_network_pram.hip_offset = 0.0f;
       CPG_network_pram.knee_offset = -15000.0f;
     }
@@ -373,8 +373,8 @@ inline void set_gait_walk(uint8_t func_mode,uint8_t posture) {
       CPG_network_pram.hip_offset = 0.0f;
       CPG_network_pram.knee_offset = -10000.0f;
     }
-
-    CPG_network_pram.KH_offset = 8.0f;
+              
+    CPG_network_pram.KH_offset = 4.0f;
     CPG_network_pram.max_amp = fmaxf(CPG_network_pram.hip_amp, CPG_network_pram.knee_amp);
     if (CPG_network_pram.max_amp < 1e-3f) CPG_network_pram.max_amp = 1.0f;
 
@@ -495,14 +495,13 @@ inline void set_gait_galop(uint8_t func_mode,uint8_t posture) {
     coupling_weights[BLK][BLH] = K_intra_leg; phase_offsets[BLK][BLH] = knee_lag;
     coupling_weights[BRK][BRH] = K_intra_leg; phase_offsets[BRK][BRH] = knee_lag;
 
-    coupling_weights[BRH][BLH] = K_inter_leg; phase_offsets[BRH][BLH] = 0;
-    coupling_weights[BLH][BRH] = K_inter_leg; phase_offsets[BLH][BRH] = 0;
-    coupling_weights[FRH][FLH] = K_inter_leg; phase_offsets[FRH][FLH] = 0;
-    coupling_weights[FLH][FRH] = K_inter_leg; phase_offsets[FLH][FRH] = 0;
-    coupling_weights[BRH][FRH] = K_inter_leg; phase_offsets[BRH][FRH] = TWO_PI / 2.0f;
-    coupling_weights[FRH][BRH] = K_inter_leg; phase_offsets[FRH][BRH] = TWO_PI / 2.0f;
-    coupling_weights[BLH][FLH] = K_inter_leg; phase_offsets[BLH][FLH] = TWO_PI / 2.0f;
-    coupling_weights[FLH][BLH] = K_inter_leg; phase_offsets[FLH][BLH] = TWO_PI / 2.0f;
+    float hip_lag = TWO_PI / 2.0f;
+
+    coupling_weights[BLH][BRH] = K_inter_leg; phase_offsets[BLH][BRH] = hip_lag;
+    coupling_weights[FRH][BLH] = K_inter_leg; phase_offsets[FRH][BLH] = hip_lag;
+    coupling_weights[FLH][FRH] = K_inter_leg; phase_offsets[FLH][FRH] = hip_lag;
+    coupling_weights[BRH][FLH] = K_inter_leg; phase_offsets[BRH][FLH] = hip_lag;
+    
 
     if (s_last_gait_type != GAIT_GALOP) {
         cpg_network[BRH].phase = 0.0f;

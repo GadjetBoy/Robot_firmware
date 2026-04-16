@@ -36,6 +36,7 @@
 
 #define CPG_frequency       (0.090f)
 #define CPG_creep_frequency (0.080f)
+#define CPG_walk_frequency  (0.10f)
 
 #define KNEE_TURN_MOD_FACTOR 0.0f  // 0% modulation; tune 0.2-0.4 based on robot mass/inertia
 #define HIP_TURN_MOD_FACTOR 0.8f  // 30% modulation; tune 0.2-0.4 based on robot mass/inertia
